@@ -1,0 +1,15 @@
+\babel@toc {french}{}\relax 
+\contentsline {section}{\numberline {1}Remerciements}{1}{section.1}%
+\contentsline {section}{\numberline {2}Introduction}{2}{section.2}%
+\contentsline {section}{\numberline {3}Architecture logicielle et structures de données}{2}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Organisation du code}{2}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Conception des types et données}{2}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Gestion de la mémoire}{2}{subsection.3.3}%
+\contentsline {section}{\numberline {4}Étude algorithmique et stratégies d'affectation}{2}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Mécaniques de calcul}{2}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Algorithmes d'affectation des chevaliers}{2}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Analyse comparative et résultats expérimentaux}{2}{subsection.4.3}%
+\contentsline {section}{\numberline {5}Validation, tests et gestion de projet}{2}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Stratégie de tests}{2}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Organisation de l'équipe}{2}{subsection.5.2}%
+\contentsline {section}{\numberline {6}Conclusion et perspectives}{2}{section.6}%
