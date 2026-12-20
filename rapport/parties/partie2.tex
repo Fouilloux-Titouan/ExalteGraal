@@ -1,0 +1,57 @@
+\section{Étude algorithmique et stratégies d'affectation}
+
+\subsection{Calculs des scores}
+
+Le calcul de score isole d'abord les statistiques actives d'une quête (exigence différente de \texttt{NONE}). Pour chacune, \texttt{valid\_stat} part de la valeur effective du chevalier (base plus bonus d'équipement, plafonnée à \texttt{STAT\_MAX\_VALUE}), retranche le niveau numérique de l'exigence, puis ajoute un bruit \texttt{random\_dev} nul, uniforme sur $[-1, 1]$ ou gaussien par Box-Muller. Cet écart est ensuite saturé dans $[-20, 20]$ avant d'appliquer \texttt{LINEAR} ou une normalisation en $\tanh$ qui resserre autour de zéro tout en aplatissant les extrêmes.
+
+À partir de ces contributions, \texttt{valid\_quest} ne conserve que les termes strictement positifs sur les statistiques actives, puis applique une mise à l'échelle par règle de trois et troncature entière vers $[0, \texttt{QUEST\_MAX\_SCORE}]$, avec un retour direct à \texttt{QUEST\_MAX\_SCORE} si aucune exigence n'est active. L'éligibilité d'un chevalier reste encadrée par \texttt{quest\_level(q) + QUEST\_MAX\_DIFF\_ELIGIBILITY}, où \texttt{quest\_level} agrège les niveaux exigés.
+
+En cas de victoire, la durée effective est bornée à un minimum d'un tour et correspond à la durée initiale diminuée de la plus petite \texttt{turn\_reduction} des montures engagées par les gagnants. L'ajout des points et l'appel à \texttt{knight\_improve} (incrément d'une unité sur une statistique non plafonnée tirée au hasard) sont enfin différés jusqu'à l'annulation du compteur de tours restants, ce qui évite d'appliquer des récompenses sur des quêtes interrompues ou encore en cours.
+
+\subsection{Algorithmes}
+
+\subsubsection{Algorithme d'affectation des chevaliers}
+
+L'affectation est le cœur algorithmique le plus riche du projet, car elle articule plusieurs fonctions pour sélectionner les chevaliers, composer un équipement valide et trancher l'attribution des quêtes. La boucle principale parcourt les emplacements du panneau de quêtes et ignore ceux qui sont vides ou déjà en cours. Pour chaque quête disponible, chaque joueur construit sa proposition en retenant ses chevaliers non occupés, non encore proposés sur ce tour et respectant la borne d'éligibilité, dans la limite du nombre de places requis. Pour chaque chevalier retenu, \texttt{equip\_knight\_randomly} tire au hasard (avec un pile ou face par type d'objet) des équipements disponibles et non déjà réservés dans le tour, puis vérifie après chaque ajout que le niveau total du chevalier équipé reste inférieur ou égal à la limite autorisée ; si le dépassement se produit, l'objet est retiré. Une fois les propositions évaluées, la quête démarre si le meilleur score est strictement positif, et tous les joueurs à égalité sur ce maximum en partagent la victoire ; si aucun score n'est positif, aucune affectation n'est lancée.
+
+Le choix d'un parcours glouton séquentiel avec vérification a posteriori de la borne de niveau s'explique par la structure des données et les contraintes du jeu. Comme les stocks de chevaliers et d'objets sont petits (\texttt{PLAYER\_MAX\_ENTITIES}) et que l'équipement est tiré aléatoirement, tester une combinaison puis l'annuler en cas de dépassement évite un surcoût de code et de calcul. De même, marquer les chevaliers et objets comme proposés au fil des quêtes du tour empêche qu'une même ressource soit engagée deux fois sur des quêtes différentes d'un même tour, et le calcul de la réduction minimale de durée sur les montures des gagnants garantit qu'une quête ne soit accélérée que par l'ensemble de l'équipe victorieuse.
+
+La terminaison de cet algorithme est garantie de manière déterministe : toutes les boucles parcourent des tableaux statiques de tailles finies fixées à la compilation, sans boucle d'attente ni récursion. Pour évaluer la complexité, notons $Q$ le nombre maximal de quêtes du panneau, $P$ le nombre de joueurs, $S$ le nombre de places par quête, $K$ la capacité par joueur et $T$ le nombre de types d'objets. Ces bornes correspondent aux constantes de compilation \texttt{BOARD\_MAX\_QUESTS}, \texttt{NUM\_PLAYERS}, \texttt{QUEST\_MAX\_SLOTS}, \texttt{PLAYER\_MAX\_ENTITIES} et \texttt{OBJET\_TYPE\_COUNT}. Sur un tour, pour chaque quête (au plus $Q$) et chaque joueur (au plus $P$), la recherche de chevaliers parcourt au plus $K$ chevaliers et, pour chacun des au plus $S$ chevaliers retenus, \texttt{equip\_knight\_randomly} examine au plus $T$ types et $K$ objets. Une passe d'affectation complète s'exécute donc au pire en $\mathcal{O}(Q \cdot P \cdot (K + S \cdot T \cdot K))$, soit $\mathcal{O}(Q \cdot P \cdot K \cdot (1 + S \cdot T))$ si l'on assimile la recherche d'un objet libre à un coût unitaire amorti, et sur une partie de $N$ tours en $\mathcal{O}(N \cdot Q \cdot P \cdot K \cdot (1 + S \cdot T))$. Avec les bornes du jeu, ce temps d'exécution reste très faible en pratique, même s'il ne garantit ni un optimum global sur l'ensemble du panneau ni le meilleur équipement possible pour un chevalier donné.
+
+\subsubsection{Algorithme de génération aléatoire de quêtes}
+
+Dans \texttt{quest.c}, la fonction \texttt{generate\_random\_quest} commence par chercher un emplacement libre dans le tableau statique \texttt{list\_of\_quests} via \texttt{index\_of\_quest}. Si le tableau est plein, elle renvoie directement la sentinelle \texttt{invalid\_quest}. Sinon, elle tire aléatoirement le nom, la durée et le nombre de places par modulo (bornés au minimum à $1$), initialise toutes les exigences à \texttt{ZERO} et plafonne la difficulté cible \texttt{sum\_difficulty} à \texttt{max\_lvl = STAT\_COUNT * requirement\_level(NONE)}.
+
+Pour atteindre cette cible, la boucle \texttt{while} tourne tant que \texttt{quest\_level(q)} reste strictement inférieur à \texttt{sum\_difficulty}, en tirant au hasard une caractéristique \texttt{s} parmi \texttt{STAT\_COUNT}.
+
+La terminaison est assurée presque sûrement (avec probabilité $1$) sous un générateur pseudo-aléatoire équilibré : chaque transition valide fait progresser \texttt{quest\_level(q)} vers la cible bornée par \texttt{max\_lvl}. Tant que \texttt{quest\_level(q) < sum\_difficulty}, il reste donc au moins une caractéristique améliorable. En revanche, la terminaison n'est pas strictement bornée dans le pire cas théorique, car les tirages aléatoires peuvent retomber arbitrairement longtemps sur des caractéristiques déjà saturées.
+
+Pour la complexité, notons $M = \texttt{NBE\_MAX\_QUEST}$ et $D = \texttt{STAT\_COUNT}$. La recherche initiale d'un emplacement libre coûte $\mathcal{O}(M)$. À chaque tour de la boucle \texttt{while}, l'appel à \texttt{quest\_level} parcourt les $D$ caractéristiques en $\mathcal{O}(D)$. Comme chaque caractéristique ne peut subir qu'au plus $5$ transitions (de \texttt{ZERO} à \texttt{NONE}), le nombre total de pas utiles est borné par $5D$. Par un argument de type collectionneur de coupons, le nombre espéré de tirages pour atteindre la difficulté cible est en $\mathcal{O}(D \log D)$, ce qui donne une complexité moyenne de $\mathcal{O}(M + D^2 \log D)$ négligeable en pratique au vu des petites valeurs de $M$ et $D$.
+
+\subsection{Analyse comparative et résultats expérimentaux}
+
+Face à une affectation globale sur graphe biparti (comme l'algorithme hongrois), notre approche gloutonne locale sacrifie l'optimalité pour garder un code simple et rapide. Un algorithme répartirait plus finement les chevaliers et les objets entre plusieurs quêtes ouvertes d'un même tour au lieu d'avancer dans l'ordre du panneau et des indices, mais il demanderait davantage de code et de calcul pour un gain limité avec des inventaires réduits.
+
+Pour vérifier que la logique du code soit cohérente, nous avons lancé des campagnes de 1000 parties de 10 tours par configuration via \texttt{test.py}, en croisant les modes de bruit (\texttt{GAUSSIAN} et \texttt{UNIFORM}) et les transformations de score (\texttt{LINEAR} et \texttt{TANH}). L'idée était simple : contrôler la symétrie entre joueurs, observer l'impact réel des courbes et repérer d'éventuels bugs ou dérives statistiques.
+
+\begin{table}[htbp]
+    \centering
+    \renewcommand{\arraystretch}{1.25}
+    \setlength{\tabcolsep}{7pt}
+    \begin{tabular}{lccccc}
+        \hline
+        Configuration & Victoires J1 & Victoires J2 & Égalités & Moy. J1 & Moy. J2 \\
+        \hline
+        \texttt{GAUSSIAN + LINEAR} & 457 (45,7\,\%) & 501 (50,1\,\%) & 42 (4,2\,\%) & 24,53 & 24,66 \\
+        \texttt{GAUSSIAN + TANH}   & 498 (49,8\,\%) & 483 (48,3\,\%) & 19 (1,9\,\%) & 86,62 & 85,71 \\
+        \texttt{UNIFORM + LINEAR}  & 486 (48,6\,\%) & 486 (48,6\,\%) & 28 (2,8\,\%) & 24,90 & 25,05 \\
+        \texttt{UNIFORM + TANH}    & 496 (49,6\,\%) & 488 (48,8\,\%) & 16 (1,6\,\%) & 87,26 & 86,06 \\
+        \hline
+    \end{tabular}
+    \caption{Résultats expérimentaux sur 1000 parties par configuration (10 tours).}
+    \label{tab:resultats-simus}
+\end{table}
+
+Dans l'ensemble, le code est bien validé par ces campagnes : rien d'anormal ni de surprenant n'apparaît. Comme les deux joueurs partent avec les mêmes règles de tirage et sont départagés à égalité de traitement, l'équilibre des victoires (entre 45,7\,\% et 50,1\,\%) et la proximité des moyennes de points (par exemple 24,53 contre 24,66 en \texttt{GAUSSIAN + LINEAR}) confirment l'absence de biais. L'écart de 4,4 points de pourcentage entre J1 et J2 sur cette configuration reste dans la variabilité normale d'un échantillon de 1000 parties (un écart-type d'environ 1,6\,\% autour de 50\,\%).
+
+L'écart de score entre \texttt{TANH} (environ 86 points) et \texttt{LINEAR} (environ 25 points) est lui aussi attendu : la normalisation de $\tanh(x/6)$ remonte davantage les écarts positifs faibles à modérés que l'identité. Les égalités restent rares partout (1,6\,\% à 4,2\,\%) et un peu moins fréquentes en \texttt{TANH}, simplement parce que des scores plus hauts et plus étalés sur une échelle entière laissent moins de chances de tomber pile sur la même somme, même si la saturation des valeurs élevées peut rapprocher des chevaliers déjà très forts. Tout est donc cohérent sur le plan du calcul.

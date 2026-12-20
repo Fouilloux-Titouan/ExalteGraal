@@ -1,0 +1,27 @@
+\begin{titlepage}
+	\thispagestyle{empty}
+	\begin{tikzpicture}[remember picture, overlay]
+		\node[inner sep=0pt, anchor=center] at (current page.center) {%
+			\includegraphics[width=\paperwidth, height=\paperheight, keepaspectratio]{figures/cover}%
+		};
+	\end{tikzpicture}
+	\vspace*{3.5cm}
+	\hfill
+	\begin{minipage}{8.5cm}
+		\begin{flushright}
+			\begin{spacing}{1.6}
+				{\fontsize{38}{46}\selectfont\bfseries \printtitle}
+			\end{spacing}
+		\end{flushright}
+	\end{minipage}
+	\vfill
+	\hfill
+	\begin{minipage}{10cm}
+		\begin{flushright}
+			\begin{spacing}{1.5}
+				{\Large \printauthor}
+			\end{spacing}
+		\end{flushright}
+	\end{minipage}
+	\vspace*{1.5cm}
+\end{titlepage}

@@ -1,0 +1,115 @@
+\documentclass[12pt, a4paper]{article}
+
+% --- Encodage et langue ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+
+% --- Mise en page et espacements ---
+\usepackage[margin=2.5cm, headheight=15pt]{geometry}
+\usepackage{setspace}
+\setstretch{1.15}
+\setlength{\parskip}{0.4em}
+\setlength{\parindent}{0pt}
+
+% --- Couleurs et titres (100 % natif LaTeX, sans titlesec) ---
+\usepackage{xcolor}
+\definecolor{enseirbblue}{RGB}{0, 62, 126}
+\definecolor{softgray}{RGB}{110, 110, 110}
+
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-3.5ex \@plus -1ex \@minus -.2ex}%
+  {2.0ex \@plus .2ex}%
+  {\normalfont\Large\bfseries\color{enseirbblue}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-2.8ex\@plus -1ex \@minus -.2ex}%
+  {1.2ex \@plus .2ex}%
+  {\normalfont\large\bfseries\color{enseirbblue!85!black}}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+  {-2.2ex\@plus -1ex \@minus -.2ex}%
+  {0.8ex \@plus .2ex}%
+  {\normalfont\normalsize\bfseries\color{black!85}}}
+\makeatother
+
+% --- En-têtes et pieds de page (titre centré, sans \markboth) ---
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{\small\color{softgray}\textit{Projet Exalté Graal}}
+\fancyfoot[C]{\small\color{softgray}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% --- Graphiques et schémas ---
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta}
+
+% --- Liens hypertextes ---
+\usepackage[
+  colorlinks=true,
+  linkcolor=enseirbblue,
+  urlcolor=enseirbblue,
+  citecolor=enseirbblue,
+  pdfborder={0 0 0}
+]{hyperref}
+
+% --- Neutralise tous les \pagenumbering{roman} présents dans les sous-fichiers ---
+\let\oldpagenumbering\pagenumbering
+\renewcommand{\pagenumbering}[1]{}
+
+\title{Projet Exalté Graal}
+\author{Titouan FOUILLOUX \\ Imad KAIDI}
+\date{\today}
+
+\makeatletter
+\newcommand{\printtitle}{\@title}
+\newcommand{\printauthor}{\@author}
+\makeatother
+
+\begin{document}
+
+% Couverture
+\input{parties/couverture}
+
+% Sommaire
+\begingroup
+  \hypersetup{linkcolor=black}
+  \pagestyle{empty}
+  \tableofcontents
+\endgroup
+\newpage
+
+% Active la numérotation arabe (1, 2, 3...) une seule fois pour toute la suite
+\oldpagenumbering{arabic}
+
+% Remerciements
+\input{parties/remerciements}
+\newpage
+
+% Introduction
+\input{parties/introduction}
+\newpage
+
+% Architecture logicielle et structures de données
+\input{parties/partie1}
+\newpage
+
+% Étude algorithmique et stratégies d'affectation
+\input{parties/partie2}
+\newpage
+
+% Validation, tests et gestion de projet
+\input{parties/partie3}
+\newpage
+
+% Conclusion
+\input{parties/conclusion}
+
+% Bibliographie 
+\newpage
+\input{parties/bibliographie}
+
+\end{document}

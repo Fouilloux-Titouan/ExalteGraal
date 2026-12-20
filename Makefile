@@ -7,51 +7,52 @@ EXALTEGRAAL_FLAGS = $(DEFINE_RANDOM_FUN) $(DEFINE_TRANSFORM_FUN)
 CFLAGS = -Wall -Wextra -g3 $(EXALTEGRAAL_FLAGS) -I src
 LDFLAGS = -lm
 
-SRC_DIR = src
-TEST_DIR = test
-SRCS = $(wildcard $(SRC_DIR)/*.c)
-OBJS = $(SRCS:.c=.o)
-OBJS_NO_MAIN = $(filter-out $(SRC_DIR)/main.o, $(OBJS))
-
-TEST_SRCS = $(wildcard $(TEST_DIR)/*.c)
-TEST_OBJS = $(TEST_SRCS:.c=.o)
-TEST_BINS = $(TEST_SRCS:.c=)
-
-TARGET = project
+LIB_SRCS = src/knights.c src/objet.c src/player.c src/quest_panel.c src/quest.c src/score.c src/stat.c
+ALL_SRCS = src/main.c $(LIB_SRCS)
+OBJS = knights.o main.o objet.o player.o quest_panel.o quest.o score.o stat.o
+TEST_BINS = test_knights test_objet test_player test_quest_panel test_quest test_score test_stat
 
 all: compile
 
 compile: compile_code compile_tests
 	@echo "Done compiling everything (code + tests)"
 
-compile_code: $(TARGET)
-	@echo "Code compiled successfully"
+compile_code:
+	@echo "Compile the code"
+	@$(CC) $(CFLAGS) -c $(ALL_SRCS)
+	@$(CC) $(OBJS) -o project $(LDFLAGS)
 
-$(TARGET): $(OBJS)
-	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+debug: compile_code
+	./project -v
 
-compile_tests: $(TEST_BINS)
-	@echo "Tests compiled successfully"
-
-$(TEST_DIR)/%: $(TEST_DIR)/%.o $(OBJS_NO_MAIN)
-	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
-
-%.o: %.c
-	$(CC) $(CFLAGS) -c $< -o $@
+compile_tests:
+	@echo "Compile the tests"
+	@$(CC) $(CFLAGS) test/test_knights.c $(LIB_SRCS) -o test_knights $(LDFLAGS)
+	@$(CC) $(CFLAGS) test/test_objet.c $(LIB_SRCS) -o test_objet $(LDFLAGS)
+	@$(CC) $(CFLAGS) test/test_player.c $(LIB_SRCS) -o test_player $(LDFLAGS)
+	@$(CC) $(CFLAGS) test/test_quest_panel.c $(LIB_SRCS) -o test_quest_panel $(LDFLAGS)
+	@$(CC) $(CFLAGS) test/test_quest.c $(LIB_SRCS) -o test_quest $(LDFLAGS)
+	@$(CC) $(CFLAGS) test/test_score.c $(LIB_SRCS) -o test_score $(LDFLAGS)
+	@$(CC) $(CFLAGS) test/test_stat.c $(LIB_SRCS) -o test_stat $(LDFLAGS)
 
 test: compile_tests
 	@echo "Run the tests"
-	@for t in $(TEST_BINS); do \
-		echo "--- Exécution de $$t ---"; \
-		./$$t || exit 1; \
-	done
-	
-clean:
-	rm -f $(OBJS) $(TEST_OBJS) $(TARGET) $(TEST_BINS)
-	rm -f $(shell find . -name '*~')
+	./test_knights
+	./test_objet
+	./test_player
+	./test_quest_panel
+	./test_quest
+	./test_score
+	./test_stat
+	@echo "all tests passed"
 
 helper:
-	rm -f helper
-	cc src/quest.c src/helper.c src/stat.c -o helper
+	@echo "Run the machine"
+	$(CC) $(CFLAGS) machine/helper.c $(LIB_SRCS) -o helper $(LDFLAGS) && ./helper
 
-.PHONY: all clean compile compile_code compile_tests test
+clean:
+	@rm -f $(shell find . -name '*~' -o -name '*.o')
+	@rm -f project helper $(TEST_BINS)
+	@rm -rf *.dSYM
+
+.PHONY: all clean compile compile_code compile_tests test debug helper

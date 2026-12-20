@@ -8,73 +8,83 @@
 #include "quest_panel.h"
 
 int main(int argc, char *argv[]) {
-    int seed = time(NULL);
-    unsigned int quest_param = 0;
-    unsigned int num_turns = 10;
+    unsigned int seed = (unsigned int)time(NULL);
+    unsigned int quest_opt = 0;
+    int nb_turns = 10;
+    int verbose = 0;
+    int opt;
 
-    int option;
-    while ((option = getopt(argc, argv, "s:q:n:")) != -1) {
-        switch (option) {
+    while ((opt = getopt(argc, argv, "s:q:n:v")) != -1) {
+        switch (opt) {
             case 's':
-                seed = atoi(optarg);
+                seed = (unsigned int)atoi(optarg);
                 break;
             case 'q':
-                quest_param = atoi(optarg);
+                quest_opt = (unsigned int)atoi(optarg);
                 break;
             case 'n':
-                num_turns = atoi(optarg);
+                nb_turns = atoi(optarg);
+                if (nb_turns < 0) {
+                    fprintf(stderr, "Erreur : nombre de tours négatif.\n");
+                    return 1;
+                }
+                break;
+            case 'v':
+                verbose = 1;
                 break;
             default:
-                printf("Usage: ./project [-s seed] [-q quest_param] [-n turns]\n");
+                fprintf(stderr, "Usage : %s [-s seed] [-q quest_opt] [-n nb_turns] [-v]\n", argv[0]);
                 return 1;
         }
     }
 
     srand(seed);
-    printf("####################### Exalté Graal #######################\n");
 
     struct player **players = init_players();
-    initialize_quests(quest_param);
+    initialize_quests(quest_opt);
     struct quest_board *board = generate_quest_board();
 
-    unsigned int current_turn = 1;
-    while (current_turn <= num_turns) {
-        printf("####################### Tour n°%d ###########################\n", current_turn);
+    if (verbose) {
+        printf("####################### Exalté Graal #######################\n");
+        printf("Paramètres : tours=%d, quêtes=%u, graine=%u", nb_turns, quest_opt, seed);
+#ifdef UNIFORM_RANDOM_FUN
+        printf(", bruit=UNIFORM");
+#elif defined(GAUSSIAN_RANDOM_FUN)
+        printf(", bruit=GAUSSIAN");
+#endif
+#ifdef TANH_TRANSFORM_FUN
+        printf(", transform=TANH");
+#elif defined(LINEAR_TRANSFORM_FUN)
+        printf(", transform=LINEAR");
+#endif
+        printf("\n");
+    }
 
+    for (int current_turn = 1; current_turn <= nb_turns; current_turn++) {
         manage_turn(board, players);
-
-        printf("------------- Players --------------\n");
-        add_knight_to_player_if_needed(players, (int)current_turn);
-        print_players(players);
-
-        printf("------------- Quests ---------------\n");
+        add_knight_to_player_if_needed(players, current_turn);
         unsigned int turn_difficulty = compute_turn_difficulty(players);
         fill_quest_board(board, turn_difficulty);
-        print_quest_board(board);
 
-        printf("------------- Affectations ----------\n");
+        if (verbose) {
+            printf("####################### Tour n°%d (Difficulté : %u) #######################\n",
+                   current_turn, turn_difficulty);
+            printf("------------- Players --------------\n");
+            print_players(players);
+            printf("------------- Quests ---------------\n");
+            print_quest_board(board);
+        }
+
         affectations(players, board);
-        print_affectations(players, board);
 
-        current_turn++;
-    }
-    printf("##################### Fin de la partie #####################\n");
-
-    unsigned int max_score = 0;
-    for (int p = 0; p < NUM_PLAYERS; p++) {
-        printf("%s : %u points\n", name_player(players, p), score_player(players, p));
-        if (score_player(players, p) > max_score) {
-            max_score = score_player(players, p);
+        if (verbose) {
+            printf("------------- Affectations ----------\n");
+            print_affectations(players, board);
+        } else {
+            print_turn_null(players, board, current_turn);
         }
     }
 
-    printf("Vainqueur(s) :");
-    for (int p = 0; p < NUM_PLAYERS; p++) {
-        if (score_player(players, p) == max_score) {
-            printf(" %s", name_player(players, p));
-        }
-    }
-    printf(" (%u points)\n", max_score);
-
+    print_end_game(players, verbose);
     return 0;
 }

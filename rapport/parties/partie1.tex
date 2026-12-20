@@ -1,0 +1,85 @@
+\pagenumbering{arabic}
+
+\section{Architecture logicielle et structures de données}
+
+\subsection{Organisation du code}
+
+Le projet est organisé autour d'un \texttt{Makefile} à la racine, d'un répertoire \texttt{src/} pour le code source, d'un répertoire \texttt{test/} pour les tests, du répertoire \texttt{machine/} pour le code des séances machines et de \texttt{rapport/} pour la rédaction du rapport. Les fichiers d'en-tête fournis (\texttt{stat.h} et \texttt{quest.h}) ne sont pas modifiés afin de respecter les interfaces attendues, tandis que chaque module interne expose uniquement les fonctions nécessaires dans son propre fichier d'en-tête.
+
+Plutôt que de tout mettre dans un seul fichier, chaque module s'occupe d'un aspect du jeu. Le fichier \texttt{main.c} lit les options en ligne de commande avec \texttt{getopt}, initialise la graine, les joueurs, les quêtes et le plateau, puis fait tourner la boucle des tours et affiche le résultat final. À chaque tour, \texttt{quest\_panel.c} et \texttt{player.c} gèrent respectivement le panneau de quêtes et l'activité des joueurs, en s'appuyant sur \texttt{knights.c}, \texttt{objet.c} et \texttt{quest.c} pour manipuler les entités. De son côté, \texttt{score.c} calcule les scores d'un chevalier sur une quête à partir des définitions de \texttt{stat.c}, des stats du chevalier et des exigences de la quête. Cela permet de séparer les responsabilités et de tester les modules plus facilement.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        >=Stealth,
+        mod/.style={
+            rectangle,
+            draw,
+            rounded corners=2pt,
+            align=center,
+            minimum width=2.5cm,
+            minimum height=0.8cm,
+            font=\ttfamily\small,
+            fill=white
+        },
+        dep/.style={->, thick},
+        appel/.style={->, dashed, thick}
+    ]
+        % Niveau 1 : Point d'entrée
+        \node[mod] (main) at (0, 0) {main.c};
+
+        % Niveau 2 : Orchestration du jeu
+        \node[mod] (panel)  at (-3.6, -1.9) {quest\_panel.c};
+        \node[mod] (player) at (3.6,  -1.9) {player.c};
+
+        % Niveau 3 : Entités du jeu
+        \node[mod] (quest)   at (-5.6, -4.0) {quest.c};
+        \node[mod] (knights) at (0.0,  -4.0) {knights.c};
+        \node[mod] (objet)   at (5.6,  -4.0) {objet.c};
+
+        % Niveau 4 : Stats et calcul de score
+        \node[mod] (stat)  at (-2.8, -6.1) {stat.c};
+        \node[mod] (score) at (2.8,  -6.1) {score.c};
+
+        % Flèches niveau 1 -> 2
+        \draw[dep] (main) -- (panel);
+        \draw[dep] (main) -- (player);
+
+        % Flèches niveau 2 <-> 2 et 2 -> 3
+        \draw[dep] (panel) -- (quest);
+        \draw[dep] (panel) -- (knights);
+        \draw[dep] (panel.east) -- (player.west);
+
+        \draw[dep] (player) -- (knights);
+        \draw[dep] (player) -- (objet);
+        \draw[appel] (player) -- (score);
+
+        % Flèches niveau 3 -> 3 et 3 -> 4
+        \draw[dep] (knights) -- (objet);
+        \draw[dep] (knights) -- (stat);
+        \draw[dep] (objet) -- (stat);
+        \draw[dep] (quest) -- (stat);
+
+        % Flèches niveau 4
+        \draw[dep] (score) -- (stat);
+        \draw[dep] (score) -- (knights);
+        \draw[dep] (score) -- (quest);
+    \end{tikzpicture}
+    \caption{Dépendances et interactions entre les fichiers sources du projet.}
+    \label{fig:dependances}
+\end{figure}
+
+Sur le schéma~\ref{fig:dependances}, chaque flèche va d'un module vers un autre dont il exploite les types ou les fonctions, suivant un sens global du point d'entrée vers les modules utilitaires pour éviter les cycles ; le pointillé entre \texttt{player.c} et \texttt{score.c} signale simplement l'évaluation ponctuelle faite au moment des propositions de quêtes. Conserver \texttt{stat.h} et \texttt{quest.h} tels quels tout en isolant le reste derrière des en-têtes internes a imposé quelques accesseurs en plus, mais limite le couplage direct et cadre l'encapsulation des données.
+\subsection{Conception des structures de données}
+
+Toutes nos structures sont masquées dans les fichiers \texttt{.c} et manipulées depuis l'extérieur uniquement par pointeurs et fonctions d'accès. Cela protège l'intégrité des données : les autres modules ne peuvent pas altérer les champs directement et l'implémentation interne peut évoluer sans casser la logique d'autres fichiers qui utilisaient cette structure. En contrepartie, il faut écrire davantage de fonctions d'accès, la lecture dans certaines boucles demande un peu plus d'indirection et il est impossible d'instancier ces structures directement sur la pile hors de leur module. Comme l'allocation dynamique est écartée, les instances sont dans des tableaux statiques gérés en interne et sont référencées par pointeurs.
+
+La structure \texttt{struct player} est particulièrement parlante parce qu'elle réunit tout ce qui concerne un joueur en un seul endroit : son nom, son score, ses chevaliers, ses objets classés par type ainsi que les compteurs \texttt{occuped} et \texttt{objet\_occuped} qui indiquent pendant combien de tours chaque élément reste indisponible. Garder ces informations groupées évite de disperser des tableaux parallèles et simplifie le suivi des tours. Dans la même logique, \texttt{struct quest\_board} rassemble les quêtes du plateau, leur état d'avancement, leur durée restante ou leur ancienneté et les affectations gagnantes, ce qui maintient la cohérence entre l'affichage, les propositions et la résolution des quêtes, même si cela concentre plusieurs responsabilités au même endroit quand on fait évoluer les règles.
+
+\subsection{Gestion de la mémoire}
+
+Nous avons d'abord utilisé \texttt{malloc} et \texttt{free} pour allouer les quêtes, les chevaliers et les objets, mais cette approche a vite posé des problèmes de fuites mémoire et de libération. Comme plusieurs modules conservent des références vers les mêmes entités (le plateau pointe vers une quête, un chevalier pointe vers ses objets), la responsabilité de la libération était difficile à suivre, avec un risque de double libération ou de pointeur invalide.
+
+Nous avons donc choisi de remplacer l'allocation dynamique par des tableaux de taille fixe internes à chaque module : \texttt{list\_of\_quests} (\texttt{NBE\_MAX\_QUEST = PLAYER\_MAX\_ENTITIES * NUM\_PLAYERS}), \texttt{knight\_list}, \texttt{objet\_list} (\texttt{MAX\_OBJET = 64}), \texttt{players\_storage} et le plateau statique. Ce choix est pleinement assumé au regard du contexte du projet : les bornes du jeu étant connues dès la compilation, l'allocation statique supprime les allers-retours \texttt{malloc}/\texttt{free} en cours de partie, garantit une empreinte mémoire bornée et évite toute fuite liée à un oubli de libération. La disponibilité des emplacements repose sur un champ \texttt{valid} et sur des entités de repli statiques (\texttt{invalid\_quest}, \texttt{invalid\_knight}, \texttt{invalid\_objet}), ce qui limite les cas de pointeurs \texttt{NULL} non gérés et simplifie la lecture des états.
+
+Ce choix comporte toutefois des contreparties nettes, qu'il convient d'encadrer plutôt que d'ignorer. La capacité étant fixée à la compilation, un tableau plein ne peut pas être agrandi et la création renvoie l'entité invalide. De plus, la réutilisation d'une case par \texttt{reset\_board\_slot} ou \texttt{quest\_complete} expose à des effets de bord si la remise à zéro est incomplète, d'autant que les équipements sont modifiés temporairement sur le chevalier lors des propositions d'affectation ; par exemple, \texttt{quest\_is\_valid} lit \texttt{quest->valid} sans vérifier au préalable que le pointeur n'est pas \texttt{NULL}. Dans le cadre d'un jeu aux paramètres bornés comme le nôtre, cette stratégie reste donc la plus fiable et la plus lisible, à condition de garder les effectifs et la durée des parties dans des ordres de grandeur raisonnables.

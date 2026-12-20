@@ -1,10 +1,9 @@
-#include "quest.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
-
 #include <unistd.h>
 
+#include "quest.h"
 
 struct quest_t;
 
@@ -24,7 +23,7 @@ int main(int argc, char *argv[]){
     }
 
     /////////////////////////////////////////////////
-    int max = 0;
+    unsigned int max = 0;
     int a[dur];
     for (int i= 0; i<dur; i++){
         a[i]=0;
@@ -42,18 +41,18 @@ int main(int argc, char *argv[]){
 
     /////////////////////////////////////////////////
     max = 0;
-    a[slo];
+    int b[slo];
     for (int i= 0; i<slo; i++){
-        a[i]=0;
+        b[i]=0;
     }
 
     for (int i= 0; i<NUM_QUESTS; i++){
         if ( quest_slots(quest[i]) > max) max =  quest_slots(quest[i]) ;
-        a[ quest_slots(quest[i]) -1]++;
+        b[ quest_slots(quest[i]) -1]++;
     }
     printf("Quests by slots (max_slots=%d)\n", max);
     for (int i= 0; i<slo; i++){
-        printf("%d : %d\n", i+1, a[i]);
+        printf("%d : %d\n", i+1, b[i]);
     }
     //////////////////////////////////////////////
     

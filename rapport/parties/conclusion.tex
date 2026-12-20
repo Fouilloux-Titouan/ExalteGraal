@@ -1,0 +1,10 @@
+\section{Conclusion et perspectives}
+
+\begin{minipage}{\linewidth}
+\setlength{\parindent}{1.2em}
+Ce projet nous a permis de mener à bout un jeu complet en C en respectant le cadre imposé, qu'il s'agisse des en-têtes fournis (\texttt{stat.h} et \texttt{quest.h}), de l'encapsulation des structures dans les fichiers \texttt{.c} ou du choix de tableaux statiques avec sentinelles à la place de l'allocation dynamique. Les tests unitaires et les campagnes de 1000 parties par configuration avec \texttt{test.py} confirment la stabilité de l'ensemble, l'absence de biais marqué entre les joueurs et l'écart attendu entre \texttt{LINEAR} et \texttt{TANH}.
+
+Au-delà de l'implémentation, ce travail en binôme nous a surtout demandé de tenir un découpage clair, de garder un historique Git propre et de synthétiser nos choix dans un rapport technique concis.
+
+Pour la suite, la piste la plus parlante reste de comparer notre affectation gloutonne à un couplage global sur le panneau (type algorithme hongrois) afin de mesurer le gain réel sur des inventaires plus larges. On pourrait aussi remplacer le tirage aléatoire de \texttt{equip\_knight\_randomly} par une sélection orientée vers les exigences de la quête, ajouter un mode interactif face à l'algorithme ou n'envisager une gestion dynamique de la mémoire que si les volumes d'entités sortaient nettement des bornes actuelles.
+\end{minipage}

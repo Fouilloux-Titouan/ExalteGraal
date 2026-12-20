@@ -1,19 +1,43 @@
 # Exalté Graal
 
-Simulation algorithmique en C d'un jeu de gestion de chevaliers et d'affectation de quêtes (inspiré de *Sovereign Tower*), réalisée dans le cadre du projet d'algorithmique et programmation.
+Jeu en C où deux joueurs envoient leurs chevaliers (équipés d'armes, potions et montures) accomplir des quêtes.
+## Arborescence
 
-## Présentation
+- `src/` : code source et en-têtes
+- `test/` : tests unitaires
+- `machine/` : codes des séances machines
+- `rapport/` : rapport du projet
+- `Makefile` : compilation, exécution et tests
 
-Plusieurs joueurs (2 par défaut) recrutent des chevaliers dotés de 6 caractéristiques (`STR`, `AGI`, `CHA`, `MAG`, `WIT`, `LUC`) et les affectent à des quêtes affichées sur un panneau commun. À chaque tour :
-1. Les quêtes en cours progressent (les chevaliers qui terminent gagnent +1 dans une caractéristique aléatoire et rapportent des points à leur joueur).
-2. Les joueurs recrutent un chevalier s'ils n'ont pas atteint la limite (`PLAYER_MAX_ENTITIES`).
-3. Le panneau de quêtes est renouvelé selon la difficulté du tour.
-4. Les joueurs proposent des affectations ; les meilleurs scores strictement positifs remportent chaque quête.
+## Compilation
 
-## Structure du projet
+```bash
+make
+```
 
-```text
-.
-├── Makefile
-├── src/        # Code source (stat.c, quest.c, boucle de jeu, etc.)
-└── test/       # Tests unitaires et fonctionnels
+Options de compilation (défaut : `GAUSSIAN` et `LINEAR`) :
+
+```bash
+make RANDOM_FUN=UNIFORM TRANSFORM_FUN=TANH
+```
+
+## Exécution
+
+```bash
+./project [-s seed] [-q quest_opt] [-n nb_turns] [-v]
+```
+
+- `-s` : graine aléatoire (défaut : `time(NULL)`)
+- `-q` : option d'initialisation des quêtes (défaut : `0`)
+- `-n` : nombre de tours (défaut : `10`)
+- `-v` : mode verbeux
+
+## Autres commandes
+
+```bash
+make compile_code && ./project # compile et lance ./project
+make debug   # compile et lance ./project -v
+make test    # compile et lance les tests
+make helper  # compile et lance machine/helper.c
+make clean   # supprime les binaires et fichiers temporaires
+```
