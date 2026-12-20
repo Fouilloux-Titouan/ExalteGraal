@@ -1,0 +1,42 @@
+# C / Compilation
+*.o
+*.d
+*.exe
+*.out
+*.app
+*.i*86
+*.x86_64
+*.hex
+*.dSYM/
+
+# Exécutables du projet
+project
+test_knights
+test_objet
+test_player
+test_quest
+test_quest_panel
+test_score
+test_stat
+
+# LaTeX
+*.aux
+*.lof
+*.log
+*.lot
+*.fls
+*.toc
+*.fmt
+*.fot
+*.cb
+*.cb2
+.*.lb
+*.pdf
+*.synctex.gz
+
+# macOS
+.DS_Store
+
+# Fichiers temporaires et sauvegardes
+*~
+*.bak
